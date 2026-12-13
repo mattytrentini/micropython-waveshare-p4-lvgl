@@ -1,0 +1,13 @@
+diff --git a/src/widgets/lottie/lv_lottie.h b/src/widgets/lottie/lv_lottie.h
+index 1ccfe16..78ad8fa 100644
+--- a/src/widgets/lottie/lv_lottie.h
++++ b/src/widgets/lottie/lv_lottie.h
+@@ -38,6 +38,8 @@ extern "C" {
+ /**********************
+  * GLOBAL PROTOTYPES
+  **********************/
++LV_ATTRIBUTE_EXTERN_DATA extern const lv_obj_class_t lv_lottie_class;
++
+ 
+ /**
+  * Create a lottie animation

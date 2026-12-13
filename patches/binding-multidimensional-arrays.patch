@@ -1,0 +1,82 @@
+diff --git a/gen/gen_mpy.py b/gen/gen_mpy.py
+index ed6f14a..9dfe6b9 100644
+--- a/gen/gen_mpy.py
++++ b/gen/gen_mpy.py
+@@ -2535,10 +2535,77 @@ static inline const mp_obj_type_t *get_mp_{sanitized_struct_name}_type()
+ #
+ 
+ 
++def generate_multidim_array_type(type_ast, arr_name):
++    """Convert nested fixed-size arrays without allocating temporary C rows."""
++    dims = []
++    scalar_ast = type_ast
++    while isinstance(scalar_ast, c_ast.ArrayDecl):
++        if scalar_ast.dim is None:
++            raise MissingConversionException("Unsized nested array: %s" % arr_name)
++        dims.append(gen.visit(scalar_ast.dim))
++        scalar_ast = scalar_ast.type
++    scalar = get_type(scalar_ast, remove_quals=True)
++    if scalar not in mp_to_lv or not mp_to_lv[scalar]:
++        try_generate_type(scalar_ast)
++    if scalar not in mp_to_lv or scalar not in lv_to_mp:
++        raise MissingConversionException("Missing nested array element: %s" % scalar)
++
++    suffix = re.sub(r"\W", "_", arr_name)
++    row_type = "mp_array_row_" + suffix
++    to_c = "mp_arr_to_" + suffix
++    to_mp = "mp_arr_from_" + suffix
++    tag = "struct " if scalar in structs_without_typedef else ""
++    print("typedef %s%s %s%s;" % (
++        tag, scalar, row_type, "".join("[%s]" % d for d in dims[1:])))
++    print("GENMPY_UNUSED static %s *%s(mp_obj_t mp_arr) {" % (row_type, to_c))
++    print("    if (mp_obj_len_maybe(mp_arr) == MP_OBJ_NULL) return mp_to_ptr(mp_arr);")
++    print("    mp_obj_t *items0;")
++    print("    mp_obj_get_array_fixed_n(mp_arr, %s, &items0);" % dims[0])
++    print("    %s *lv_arr = m_new(%s, %s);" % (row_type, row_type, dims[0]))
++    for level, dim in enumerate(dims):
++        indent = "    " * (level + 1)
++        if level:
++            print("%smp_obj_t *items%d;" % (indent, level))
++            print("%smp_obj_get_array_fixed_n(items%d[i%d], %s, &items%d);" % (
++                indent, level - 1, level - 1, dim, level))
++        print("%sfor (size_t i%d = 0; i%d < %s; i%d++) {" % (
++            indent, level, level, dim, level))
++    indices = "".join("[i%d]" % n for n in range(len(dims)))
++    print("%slv_arr%s = %s(items%d[i%d]);" % (
++        "    " * (len(dims) + 1), indices, mp_to_lv[scalar],
++        len(dims) - 1, len(dims) - 1))
++    for level in reversed(range(len(dims))):
++        print("%s}" % ("    " * (level + 1)))
++    print("    return lv_arr;\n}")
++
++    print("GENMPY_UNUSED static mp_obj_t %s(const %s *arr) {" % (to_mp, row_type))
++    for level, dim in enumerate(dims):
++        indent = "    " * (level + 1)
++        print("%smp_obj_t items%d[%s];" % (indent, level, dim))
++        print("%sfor (size_t i%d = 0; i%d < %s; i%d++) {" % (
++            indent, level, level, dim, level))
++    last = len(dims) - 1
++    print("%sitems%d[i%d] = %s(arr%s);" % (
++        "    " * (len(dims) + 1), last, last, lv_to_mp[scalar], indices))
++    for level in reversed(range(len(dims))):
++        print("%s}" % ("    " * (level + 1)))
++        if level:
++            print("%sitems%d[i%d] = mp_obj_new_list(%s, items%d);" % (
++                "    " * (level + 1), level - 1, level - 1, dims[level], level))
++    print("    return mp_obj_new_list(%s, items0);\n}" % dims[0])
++    for name in (arr_name, "const %s" % arr_name):
++        mp_to_lv[name] = to_c
++        lv_to_mp[name] = to_mp
++        lv_mp_type[name] = to_c
++    return to_c
++
++
+ def try_generate_array_type(type_ast):
+     arr_name = get_name(type_ast)
+     if arr_name in mp_to_lv:
+         return mp_to_lv[arr_name]
++    if isinstance(type_ast.type, c_ast.ArrayDecl):
++        return generate_multidim_array_type(type_ast, arr_name)
+     # print('/* --> try_generate_array_type %s: %s */' % (arr_name, type_ast))
+     dim = gen.visit(type_ast.dim) if hasattr(type_ast, "dim") and type_ast.dim else None
+     element_type = get_type(type_ast.type, remove_quals=True)

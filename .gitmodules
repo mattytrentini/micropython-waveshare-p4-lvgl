@@ -1,0 +1,3 @@
+[submodule "lv_binding_micropython"]
+	path = lv_binding_micropython
+	url = https://github.com/andrewleech/lv_binding_micropython.git

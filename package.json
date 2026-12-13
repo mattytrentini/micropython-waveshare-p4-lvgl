@@ -1,0 +1,14 @@
+{
+  "version": "0.1.0",
+  "urls": [
+    ["waveshare_p4/__init__.py", "python/waveshare_p4/__init__.py"],
+    ["waveshare_p4/display.py", "python/waveshare_p4/display.py"],
+    ["waveshare_p4/display7b.py", "python/waveshare_p4/display7b.py"],
+    ["waveshare_p4/ek79007.py", "python/waveshare_p4/ek79007.py"],
+    ["waveshare_p4/LICENSE-EK79007", "python/waveshare_p4/LICENSE-EK79007"],
+    ["waveshare_p4/gt911.py", "python/waveshare_p4/gt911.py"],
+    ["waveshare_p4/st7701.py", "python/waveshare_p4/st7701.py"],
+    ["waveshare_p4/LICENSE-ST7701", "python/waveshare_p4/LICENSE-ST7701"]
+  ],
+  "deps": []
+}

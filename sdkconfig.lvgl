@@ -1,0 +1,2 @@
+# Larger application partition; VFS is the remaining physical flash.
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="../../user_modules/p4_lvgl/partitions.csv"

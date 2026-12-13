@@ -1,0 +1,5 @@
+FROM espressif/idf:v5.5.2
+
+# The bundled manager 2.4.2 reports missing Kconfig from unselected versions.
+# https://github.com/espressif/esp-hosted-mcu/issues/257
+RUN /opt/esp/python_env/idf5.5_py3.12_env/bin/python -m pip install --no-cache-dir "idf-component-manager==2.4.11"
